@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from sqlalchemy import String, Text, DateTime, ForeignKey, Enum as SQLAlchemyEnum
+from sqlalchemy import String, Text, DateTime, ForeignKey, Numeric, Enum as SQLAlchemyEnum
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -49,6 +49,12 @@ class Approval(TenantModel):
 
     comment: Mapped[str | None] = mapped_column(
         Text,
+        nullable=True
+    )
+
+    # Money involved (refund or charge amount), so approving can carry it out.
+    amount: Mapped[float | None] = mapped_column(
+        Numeric(12, 2),
         nullable=True
     )
 
