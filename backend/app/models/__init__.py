@@ -7,6 +7,8 @@ from app.models.role import Role
 from app.models.permission import Permission
 from app.models.user_role import UserRole
 from app.models.role_permission import RolePermission
+from app.models.user_branch import UserBranch
+from app.models.user_session import UserSession
 
 from app.models.vehicle_category import VehicleCategory
 from app.models.vehicle import Vehicle
@@ -46,6 +48,8 @@ __all__ = [
     "Permission",
     "UserRole",
     "RolePermission",
+    "UserBranch",
+    "UserSession",
     "VehicleCategory",
     "Vehicle",
     "VehicleDocument",
