@@ -27,6 +27,7 @@ class ApprovalResponse(BaseModel):
     decision: ApprovalDecision
     reason: str
     comment: str | None
+    amount: float | None = None
     requested_at: datetime
     resolved_at: datetime | None
 
