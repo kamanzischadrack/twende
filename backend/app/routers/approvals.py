@@ -16,10 +16,12 @@ from app.services.approval_service import (
     list_pending_approvals,
 )
 
+from app.dependencies.permissions import require_permission, require_any_permission
+
 router = APIRouter(prefix="/approvals", tags=["approvals"])
 
 
-@router.post("", response_model=ApprovalResponse, status_code=status.HTTP_201_CREATED)
+@router.post("", response_model=ApprovalResponse, status_code=status.HTTP_201_CREATED, dependencies=[Depends(require_any_permission("booking.create", "contract.update", "payment.refund", "maintenance.create", "vehicle.status_override", "approval.decide"))])
 def submit_approval_request(
     req: ApprovalCreateRequest,
     current_user: User = Depends(get_current_user),
@@ -33,7 +35,7 @@ def submit_approval_request(
     )
 
 
-@router.get("/pending", response_model=list[ApprovalResponse])
+@router.get("/pending", response_model=list[ApprovalResponse], dependencies=[Depends(require_permission("approval.view"))])
 def get_pending_approvals(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -44,7 +46,7 @@ def get_pending_approvals(
     )
 
 
-@router.post("/{approval_id}/decide", response_model=ApprovalResponse)
+@router.post("/{approval_id}/decide", response_model=ApprovalResponse, dependencies=[Depends(require_permission("approval.decide"))])
 def resolve_approval(
     approval_id: uuid.UUID,
     req: ApprovalDecisionRequest,
