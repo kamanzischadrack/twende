@@ -22,9 +22,11 @@ from app.schemas.booking import (
     BookingQuoteResponse,
     BookingCancelRequest,
 )
+from app.models.tenant import Tenant
 from app.services.pricing_service import (
     get_applicable_rate_plan,
     calculate_rental_charge,
+    tenant_vat_rate,
 )
 from app.services.availability_service import availability_service
 
@@ -39,7 +41,7 @@ def calculate_quote(
     rate_plan_id: uuid.UUID | None = None,
     extras: list | None = None,
     discount_amount: float = 0.0,
-    required_deposit: float = 50000.0,
+    required_deposit: float | None = None,
 ) -> BookingQuoteResponse:
     if end_datetime <= start_datetime:
         raise HTTPException(
@@ -47,7 +49,7 @@ def calculate_quote(
             detail="End time must be after start time",
         )
 
-    rate_plan = get_applicable_rate_plan(db, tenant_id, category_id, vehicle_id)
+    rate_plan = get_applicable_rate_plan(db, tenant_id, category_id, vehicle_id, specific_plan_id=rate_plan_id)
     if not rate_plan:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -78,16 +80,9 @@ def calculate_quote(
     applied_discount = min(discount_amount, subtotal_before_discount)
     subtotal = subtotal_before_discount - applied_discount
 
-    tax_rate_record = db.execute(
-        select(TaxRate).where(
-            TaxRate.tenant_id == tenant_id,
-            TaxRate.is_default.is_(True),
-            TaxRate.is_active.is_(True),
-        )
-    ).scalar_one_or_none()
-
-    tax_rate = float(tax_rate_record.rate) if tax_rate_record else 0.18
-    is_inclusive = tax_rate_record.is_inclusive if tax_rate_record else False
+    tax_rate = tenant_vat_rate(db, tenant_id)
+    tenant = db.get(Tenant, tenant_id)
+    is_inclusive = bool((tenant.tax_settings or {}).get("vat_inclusive")) if tenant else False
 
     if is_inclusive:
         tax_amount = subtotal - (subtotal / (1.0 + tax_rate))
@@ -106,7 +101,8 @@ def calculate_quote(
         tax_rate=tax_rate,
         tax_amount=round(tax_amount, 2),
         grand_total=round(grand_total, 2),
-        deposit_required=required_deposit,
+        # Staff may override the deposit; otherwise the rate plan's default applies.
+        deposit_required=float(required_deposit if required_deposit is not None else rate_plan.default_deposit_amount),
     )
 
 
@@ -177,7 +173,8 @@ def create_booking(
         rental_type=data.rental_type,
         start_datetime=data.start_datetime,
         end_datetime=data.end_datetime,
-        status=BookingStatus.CONFIRMED if data.vehicle_id else BookingStatus.PENDING,
+        # A category booking holds capacity until a vehicle is assigned (RES-05).
+        status=BookingStatus.CONFIRMED if data.vehicle_id else BookingStatus.DRAFT,
         source=data.source,
         quoted_amount=quote.grand_total,
         notes=data.notes,
