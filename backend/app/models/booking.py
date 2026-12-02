@@ -110,5 +110,29 @@ class Booking(TenantModel):
     category: Mapped["VehicleCategory"] = relationship()
     vehicle: Mapped["Vehicle | None"] = relationship()
     pickup_branch: Mapped["Branch"] = relationship(foreign_keys=[pickup_branch_id])
+
+    @property
+    def vehicle_plate(self) -> str | None:
+        return self.vehicle.plate_number if self.vehicle else None
+
+    @property
+    def vehicle_name(self) -> str | None:
+        return f"{self.vehicle.make} {self.vehicle.model}" if self.vehicle else None
+
+    @property
+    def customer_name(self) -> str | None:
+        return self.customer.name if self.customer else None
+
+    @property
+    def customer_phone(self) -> str | None:
+        return self.customer.phone if self.customer else None
+
+    @property
+    def category_name(self) -> str | None:
+        return self.category.name if self.category else None
+
+    @property
+    def pickup_branch_name(self) -> str | None:
+        return self.pickup_branch.name if self.pickup_branch else None
     contract: Mapped["Contract | None"] = relationship(back_populates="booking", uselist=False)
 
