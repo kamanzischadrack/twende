@@ -1,6 +1,6 @@
 import uuid
 from datetime import datetime
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, Field, ConfigDict
 from app.core.enums import BookingStatus, BookingSource, RentalType
 
 
@@ -24,7 +24,7 @@ class BookingCreate(BaseModel):
     extras: list[BookingExtraItem] = []
     source: BookingSource = BookingSource.WALK_IN
     discount_amount: float = 0.0
-    required_deposit: float = 50000.0
+    required_deposit: float | None = Field(default=None, ge=0)  # None → rate plan default
     notes: str | None = None
 
 
@@ -56,6 +56,12 @@ class BookingResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: uuid.UUID
+    vehicle_plate: str | None = None
+    vehicle_name: str | None = None
+    customer_name: str | None = None
+    customer_phone: str | None = None
+    category_name: str | None = None
+    pickup_branch_name: str | None = None
     booking_number: str
     tenant_id: uuid.UUID
     customer_id: uuid.UUID
