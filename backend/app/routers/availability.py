@@ -12,12 +12,13 @@ from app.schemas.availability import (
     CategoryDailyCapacity,
 )
 from app.services.availability_service import availability_service
+from app.dependencies.permissions import require_any_permission
 
 router = APIRouter(prefix="/availability", tags=["availability"])
 public_router = APIRouter(prefix="/public", tags=["public"])
 
 
-@router.post("/search", response_model=list[VehicleAvailabilityStatus])
+@router.post("/search", response_model=list[VehicleAvailabilityStatus], dependencies=[Depends(require_any_permission("vehicle.view", "booking.create"))])
 def search_vehicles(
     query: AvailabilitySearchQuery,
     current_user: User = Depends(get_current_user),
@@ -35,7 +36,7 @@ def search_vehicles(
     )
 
 
-@router.get("/capacity", response_model=list[CategoryDailyCapacity])
+@router.get("/capacity", response_model=list[CategoryDailyCapacity], dependencies=[Depends(require_any_permission("vehicle.view", "booking.view"))])
 def get_daily_capacity(
     start_date: date = Query(...),
     end_date: date = Query(...),
@@ -52,7 +53,7 @@ def get_daily_capacity(
     )
 
 
-@router.get("/check/{vehicle_id}")
+@router.get("/check/{vehicle_id}", dependencies=[Depends(require_any_permission("vehicle.view", "booking.create"))])
 def check_vehicle(
     vehicle_id: uuid.UUID,
     start_datetime: datetime = Query(...),
