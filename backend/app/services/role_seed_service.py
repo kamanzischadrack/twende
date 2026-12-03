@@ -7,17 +7,20 @@ from app.models.role import Role
 from app.core.enums import RoleDevice
 
 
-DEFAULT_ROLES = [
+PLATFORM_ROLES = [
     (
         "SYSTEM_ADMINISTRATOR",
         "System Administrator",
-        "Configure company, branches, users, roles, rates, taxes and policies",
+        "Twende platform staff: approve companies and administer the platform",
         RoleDevice.LAPTOP
     ),
+]
+
+DEFAULT_ROLES = [
     (
-        "OWNER_MANAGEMENT",
-        "Owner / Management",
-        "View revenue, profit, utilization, debts and business risks",
+        "OWNER",
+        "Owner",
+        "Run the company: users, branches, settings, revenue, profit and risks",
         RoleDevice.PHONE_LAPTOP
     ),
     (
@@ -45,8 +48,8 @@ DEFAULT_ROLES = [
         RoleDevice.LAPTOP
     ),
     (
-        "DRIVER_CHAUFFEUR",
-        "Driver / Chauffeur",
+        "DRIVER",
+        "Driver",
         "View assigned rentals and trips and report incidents",
         RoleDevice.PHONE
     ),
@@ -59,10 +62,11 @@ DEFAULT_ROLES = [
 ]
 
 
-def seed_default_roles(db: Session, tenant_id: UUID):
+def seed_default_roles(db: Session, tenant_id: UUID, platform: bool = False):
     created_roles = []
+    roles_to_seed = PLATFORM_ROLES if platform else DEFAULT_ROLES
 
-    for code, name, description, primary_device in DEFAULT_ROLES:
+    for code, name, description, primary_device in roles_to_seed:
 
         existing_role = db.scalar(
             select(Role).where(
