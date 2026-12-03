@@ -1,4 +1,4 @@
-from sqlalchemy import String, JSON, Enum as SQLAlchemyEnum
+from sqlalchemy import String, JSON, Boolean, Integer, Enum as SQLAlchemyEnum
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.models.base import BaseModel
 from app.core.enums import TenantStatus
@@ -55,6 +55,31 @@ class Tenant(BaseModel):
         JSON,
         nullable=False,
         default=dict
+    )
+
+    # Company policies (ADM-02): handover photo minimum, approval thresholds and so on.
+    # Missing keys fall back to the defaults in app.core.policies.
+    policy_settings: Mapped[dict] = mapped_column(
+        JSON,
+        nullable=False,
+        default=dict,
+        server_default="{}",
+    )
+
+    # The single Twende platform tenant (platform administrators live here).
+    is_platform: Mapped[bool] = mapped_column(
+        Boolean,
+        nullable=False,
+        default=False,
+        server_default="false"
+    )
+
+    # Version of the default role/permission catalog applied to this tenant.
+    access_control_version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=0,
+        server_default="0"
     )
 
     branches: Mapped[list["Branch"]] = relationship(
