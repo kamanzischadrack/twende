@@ -16,10 +16,12 @@ from app.services.report_service import (
     get_system_alerts,
 )
 
+from app.dependencies.permissions import require_permission
+
 router = APIRouter(tags=["dashboard_reports_alerts"])
 
 
-@router.get("/dashboard", response_model=DashboardSummaryResponse)
+@router.get("/dashboard", response_model=DashboardSummaryResponse, dependencies=[Depends(require_permission("report.view"))])
 def get_dashboard_kpis(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
@@ -30,7 +32,7 @@ def get_dashboard_kpis(
     )
 
 
-@router.get("/reports/profitability", response_model=VehicleProfitabilityReport)
+@router.get("/reports/profitability", response_model=VehicleProfitabilityReport, dependencies=[Depends(require_permission("report.view"))])
 def get_profitability_report(
     start_date: date | None = Query(None),
     end_date: date | None = Query(None),
@@ -49,7 +51,7 @@ def get_profitability_report(
     )
 
 
-@router.get("/alerts", response_model=list[AlertItem])
+@router.get("/alerts", response_model=list[AlertItem], dependencies=[Depends(require_permission("alert.view"))])
 def get_active_alerts(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
